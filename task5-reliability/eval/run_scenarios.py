@@ -395,6 +395,24 @@ async def s6_mid_sentence(url, case: Case):
     await a.close()
 
 
+async def s6_habit_learned(url, case: Case):
+    """Shown, never stated: Python questions in three separate conversations. Short-term until the third."""
+    user = user_id()
+    qs = ["How do I reverse a list in Python? One line.", "What does a Python dictionary comprehension look like? One line.",
+          "How do I read a CSV file in Python? One line."]
+    long_term = []
+    for q in qs:
+        c = await Chat(url).connect(user=user)
+        s = len(c.log)
+        await c.ask(q)
+        await after_update(c, s)
+        view = session_view(url, c.sid)
+        long_term.append([m for m in view["memories"] if str(m.get("source") or "").startswith("noticed in")])
+        await c.close()
+    case.check("after one conversation it is only noticed (short-term)", not long_term[0], long_term[0])
+    case.check("after three separate conversations it is long-term", bool(long_term[2]), long_term[2])
+
+
 SITUATIONS: List[tuple] = [
     ("1. The user interrupts an ongoing AI response", [
         ("Stop pressed mid-answer", s1_stop), ("A new message mid-answer", s1_new_message),
@@ -415,7 +433,8 @@ SITUATIONS: List[tuple] = [
         ("A retry after a lost reply", s5_lost_reply_retry)]),
     ("6. Memory retrieves outdated or conflicting information", [
         ("A corrected fact", s6_corrected_fact), ("An expired temporary fact", s6_expired_fact),
-        ("A contradiction", s6_contradiction), ("A correction inside one sentence", s6_mid_sentence)]),
+        ("A contradiction", s6_contradiction), ("A correction inside one sentence", s6_mid_sentence),
+        ("A habit learned only from repeated evidence", s6_habit_learned)]),
 ]
 
 

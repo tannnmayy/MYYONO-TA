@@ -17,7 +17,7 @@ each in a fresh conversation, both real models (results in `results/route-eval-*
 |---|---|---|---|
 | On-device | 13 | **0.28 s** | Small talk and facts 0.15–0.45 s. A reminder took about 1.2–2 s, and 1.2 s of that is the safety hold from Task 2, not the model |
 | On-device, private | 4 | 0.52 s | |
-| Cloud | 9 | 0.61 s | Midday. This morning on the same free tier, first words came in 1.0–1.7 s, once **8.4 s**; Gemma 4 26B took 9.7–50 s and refused half its calls |
+| Cloud | 9 | 0.91 s | Afternoon (0.61 s at midday). This morning on the same free tier, first words came in 1.0–1.7 s, once **8.4 s**; Gemma 4 26B took 9.7–50 s and refused half its calls |
 
 - **The device is faster *and* steadier.** The cloud's median was close at midday, but its tail is unbounded: a
   network round trip, a shared free tier, rate limits.
@@ -28,8 +28,8 @@ each in a fresh conversation, both real models (results in `results/route-eval-*
 
 | | Cloud-only design | This hybrid (the eval) |
 |---|---|---|
-| Cloud calls for 26 turns | 26 replies + their memory updates | **16 in total**, memory updates included |
-| Turns answered with no cloud call at all | 0 | 17 of 26 (**65%**): small talk and facts make no cloud call, and a memory update runs only when the user says something about themselves |
+| Cloud calls for 26 turns | 26 replies + their memory updates | **20 in total**, memory updates included (16 before memory learning read substantive questions too: learning how someone operates costs one background call per substantive turn) |
+| Turns answered with no cloud call at all | 0 | 17 of 26 (**65%**): small talk and quick facts make no cloud call at all; a memory update (one cloud call) runs only when the user says something about themselves or makes a substantive request |
 | Device cost | — | Fixed: a GPU the user already owns, or a one-off hardware cost; nothing per call |
 
 - **At scale this is the main lever.** If two-thirds of everyday turns are greetings, quick facts and reminders,
@@ -86,7 +86,7 @@ Only actions that are **cheap to undo** may run on-device at all.
 
 | Route | What leaves the laptop |
 |---|---|
-| On-device | **Nothing** for the reply. Memory retrieval uses keywords, not the cloud's embeddings. A memory update (a cloud call) happens only if the user said something about themselves |
+| On-device | **Nothing** for the reply. Memory retrieval uses keywords, not the cloud's embeddings. A memory update (one cloud call, after the reply) happens only if the user said something about themselves or made a substantive request: never for small talk, quick facts or private turns |
 | **Private** (the 🔒 switch, or detected: a card number, Aadhaar, PAN, a bank code, a password or one-time code, a health condition) | **Nothing, ever.** No reply, no embeddings, no memory update. Later cloud turns see the private turns only as *"[a private message, kept on the user's device]"*. Tested: in the eval, 0 of 4 private turns made any cloud call; in the live tests, a later cloud turn's context never contained the private code |
 | Cloud | The open request, the conversation (private turns redacted), the relevant memory facts and the reminders |
 

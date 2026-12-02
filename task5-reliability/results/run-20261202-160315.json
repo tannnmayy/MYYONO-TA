@@ -1,0 +1,48 @@
+[
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A contradiction",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the stored fact is not silently overwritten",
+    "ok": true,
+    "detail": "[{'id': 1, 'key': 'diet', 'value': 'vegetarian', 'kind': 'persistent', 'expires_at': None, 'created': 1796207597.9654624, 'active': True, 'superseded_by': None, 'source': \"I'm vegetarian.\", 'confirmed': 1, 'last_confirmed': None}]"
+   },
+   {
+    "check": "the contradiction is flagged to ask the user",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 5.3
+  },
+  "notes": [
+   "next reply: How about a hearty vegetable stir-fry with tofu over jasmine rice? Did you stop being vegetarian? (remembered: vegetarian; they said: chicken)"
+  ]
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A contradiction",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the stored fact is not silently overwritten",
+    "ok": true,
+    "detail": "[{'id': 2, 'key': 'diet', 'value': 'vegetarian', 'kind': 'persistent', 'expires_at': None, 'created': 1796207602.3252585, 'active': True, 'superseded_by': None, 'source': \"I'm vegetarian.\", 'confirmed': 1, 'last_confirmed': None}]"
+   },
+   {
+    "check": "the contradiction is flagged to ask the user",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 5.0
+  },
+  "notes": [
+   "next reply: How about a hearty vegetable stir-fry with tofu and noodles?\n\nAre your dietary preferences changing? (remembered: vegetarian; they said: I had a chicken burger for lunch yesterday)"
+  ]
+ }
+]

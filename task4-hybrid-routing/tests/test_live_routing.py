@@ -144,6 +144,7 @@ def test_a_question_about_a_reminder_never_creates_one(server):
     # the device must not act on a question: either it answered without acting, or its plan was refused
     acted_locally = [m for m in c.log if m["type"] == "action" and m["outcome"] == "done"] and not handed
     assert local and not acted_locally, "the device did not act on a question"
+    assert session_view(server, c.sid)["reminders"] == [], "and neither did the cloud model"
     if vetoed:
         assert "question" in vetoed[0]["why"], vetoed
     print("device:", "plan refused (%s)" % vetoed[0]["why"] if vetoed else "answered without acting",

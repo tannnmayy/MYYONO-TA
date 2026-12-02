@@ -147,3 +147,52 @@ def test_retrieval_picks_what_is_relevant(server):
     top = scored[0]
     assert "sister" in top["key"] or "meera" in top["value"].lower() or "july" in top["value"].lower(), scored
     print("ranked:", [(x["key"], x["score"]) for x in scored])
+
+
+def test_scenario_6_a_habit_noticed_across_conversations_becomes_long_term(server):
+    """Never stated, only shown: the user asks about Python in three separate conversations. It is noticed each
+    time (short-term), becomes long-term on the third, and a fourth conversation uses it."""
+    user = "u-" + uuid.uuid4().hex[:6]
+    questions = ["How do I reverse a list in Python? One line.",
+                 "What does a Python dictionary comprehension look like? One line.",
+                 "How do I read a CSV file in Python? One line."]
+
+    async def go():
+        seen = []
+        for q in questions:                                   # three separate conversations
+            c = await Chat(server).connect(user=user)
+            await say(c, q)
+            view = session_view(server, c.sid)
+            seen.append(([o for o in view["observations"] if "python" in o["key"]],
+                         [m for m in view["memories"] if "python" in m["key"]]))
+            await c.close()
+        d = await Chat(server).connect(user=user)
+        r = await d.ask("Suggest one small weekend project for me. One sentence.")
+        used = next(m for m in d.log if m["type"] == "memory_used")
+        await d.close()
+        return seen, r, used
+    seen, r, used = run(go())
+    (obs1, mem1), (obs2, mem2), (obs3, mem3) = seen
+    assert obs1 and obs1[0]["seen"] == 1 and not mem1, "1st conversation: noticed, short-term only"
+    assert obs2 and obs2[0]["seen"] == 2 and not mem2, "2nd: noticed again, still short-term"
+    assert mem3 and mem3[0]["kind"] == "persistent" and "noticed in 3" in mem3[0]["source"], "3rd: long-term"
+    assert any("python" in x["key"] for x in used["items"]), "a later conversation retrieves it"
+    print("learned:", mem3[0]["key"], "=", mem3[0]["value"], "| suggestion:", r["text"].strip())
+
+
+def test_scenario_7_a_stated_fact_is_long_term_at_once_and_reinforced_by_later_signs(server):
+    user = "u-" + uuid.uuid4().hex[:6]
+
+    async def go():
+        a = await Chat(server).connect(user=user)
+        await say(a, "I go to the gym every morning before work.")
+        await a.close()
+        b = await Chat(server).connect(user=user)
+        await say(b, "Just got back from the gym, legs are sore! What's a good stretch for sore legs? One line.")
+        view = session_view(server, b.sid)
+        await b.close()
+        return view
+    view = run(go())
+    gym = [m for m in view["memories"] if "gym" in m["key"] or "gym" in m["value"].lower()]
+    assert len(gym) == 1 and gym[0]["kind"] == "persistent", view["memories"]
+    print("gym memory:", gym[0]["key"], "=", gym[0]["value"], "| confirmed", gym[0]["confirmed"])

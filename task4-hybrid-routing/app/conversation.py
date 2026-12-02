@@ -33,7 +33,7 @@ from .config import CONFIG, Config
 from .coordinator import ONCE, Coordinator, Record
 from .history import History
 from .llm import LLM, LLMUnavailable, StreamBroken
-from .memory import EXTRACT_PROMPT, EXTRACT_SYSTEM, MemoryStore, describe, expiry, parse_ops, retrieve
+from .memory import EXTRACT_PROMPT, EXTRACT_SYSTEM, MemoryStore, describe, expiry, parse_ops, retrieve, stated
 from .coordinator import IDEMPOTENT
 from .local_llm import LocalLLM, LocalUnavailable
 from .router import LOCAL_SYSTEM, LOCAL_TOOLS, Decision, confirm, decide, reply_ok, vet
@@ -79,6 +79,18 @@ Older turns to fold into it:
 Write the updated summary in at most 150 words, as plain sentences. Keep: what the user told you about \
 themselves and other people, instructions and preferences still in force (if they changed one, keep only the \
 latest version), decisions, actions carried out, and open questions. Drop small talk."""
+
+
+# A question about an action ("Should I set a reminder for 7?") is not a request for it. A polite request ("Can you
+# remind me at 7?") is.
+_QUESTION_ONLY = re.compile(r"^\W*(should|shall|is|are|was|were|do|does|did|would it|will it|what if|why|how about)\b",
+                            re.I)
+_POLITE_REQUEST = re.compile(r"^\W*(can|could|would|will)\s+(you|u)\b|^\W*please\b", re.I)
+
+
+def asks_only(open_request: str) -> bool:
+    last = (open_request or "").strip().split("\n")[-1]
+    return bool(_QUESTION_ONLY.search(last)) and not _POLITE_REQUEST.search(last)
 
 
 @dataclass
@@ -188,6 +200,7 @@ class Session:
         return {"session": self.id, "user": self.user, "epoch": self.epoch, "history": self.history.export(),
                 "memories": [m for m, _ in self.memory.live(self.user, self.now())],
                 "memory_log": self.memory.everything(self.user), "pending_confirms": list(self.pending_confirms),
+                "observations": self.memory.observations(self.user, self.now()),
                 "memory_used": list(self.mem_used), "memory_cursor": self.mem_cursor,
                 "meter": dict(self.meter), "private_mode": self.private_mode,
                 "reminders": self.store.reminders(self.id), "outbox": self.store.outbox(self.id),
@@ -477,7 +490,7 @@ class Session:
             # the words ask for an action and the device answered in words: it did not act (DUET: a reply that
             # should have been an action is handed on, never shown)
             return False, "the on-device model answered a request for an action without acting"
-        bad = reply_ok(rep.text)
+        bad = reply_ok(rep.text, words)
         if bad and not (d.degraded and rep.text and "long" in bad):
             return False, "the on-device reply did not pass the checks: " + bad
         text = rep.text + ("\n\n(Answered on this device: the cloud model can't be reached right now.)"
@@ -543,6 +556,14 @@ class Session:
                 for call in result.calls:
                     asked = dict(call.args or {})
                     tool, args = self._guard(call.name, asked, r.turn)
+                    if tool in ("set_reminder", "send_message") and asks_only(self.history.open_request()):
+                        # "Should I set a reminder for 7?" is a question, not a request (measured 2 Dec 2026: the
+                        # cloud model set it anyway). Answer and offer; act only on the user's yes.
+                        self.trace("question_guard", tool=tool, args=args)
+                        responses.append(types.Part.from_function_response(name=call.name, response={"result": {
+                            "status": "not_executed", "reason": "the user asked a question, not for this action: "
+                            "answer it, and offer to do it; act only if they say yes"}}))
+                        continue
                     rec = await self.coord.execute(
                         tool, args, KIND.get(tool, ONCE), r.turn,
                         lambda key, t=tool, a=args: self.executor.run(t, a, key))
@@ -625,7 +646,8 @@ class Session:
     # -- memory (Task 3): what to remember, after each reply ----------------------------------------
     async def send_memories(self) -> None:
         await self.send({"type": "memories", "items": [m for m, _ in self.memory.live(self.user, self.now())],
-                         "pending": list(self.pending_confirms)})
+                         "pending": list(self.pending_confirms),
+                         "observing": self.memory.observations(self.user, self.now())})
 
     async def forget_by_id(self, mem_id: int) -> None:
         if self.memory.delete(self.user, int(mem_id), self.now()):
@@ -666,9 +688,13 @@ class Session:
         if not any(t.role == "user" for t in new):
             return
         said = [t.text for t in new if t.role == "user" and not t.private]
-        if not any(len(x.split()) >= 3 and _PERSONAL.search(x) for x in said):
-            # nothing about the user (small talk), or only private words: no cloud call at all (Task 4: cost, privacy)
+        from .router import _REMINDER_REQUEST, small_talk
+        if not any(len(x.split()) >= 3 and not small_talk(x) and not _REMINDER_REQUEST.search(x) for x in said):
+            # Only small talk, errands (a reminder says nothing about who the user is: the extractor's own rules say
+            # the same) or private words: no cloud call at all (Task 4: cost, privacy). Anything else is read: the
+            # subjects someone asks about are exactly what memory learns from ("what does a Python dict look like?").
             self.mem_cursor = new[-1].id
+            await self.send_memories()
             return
         epoch = self.coord.epoch
         context = [t for t in turns if t.id <= self.mem_cursor][-4:]
@@ -678,7 +704,9 @@ class Session:
         prompt = EXTRACT_PROMPT.format(
             now=dt.datetime.fromtimestamp(self.now()).strftime("%A %d %B %Y %H:%M"),
             memories="\n".join("%s: %s (%s)" % (m["key"], m["value"], m["kind"]) for m in live) or "(empty)",
-            context=fmt(context) or "(none)", new=fmt(new))
+            context=fmt(context) or "(none)", new=fmt(new),
+            observations="\n".join("%s: %s (%d of %d conversations)" % (o["key"], o["value"], o["seen"], o["needed"])
+                                   for o in self.memory.observations(self.user, self.now())) or "(none)")
         try:
             ops = parse_ops(await asyncio.wait_for(self.llm.complete(
                 EXTRACT_SYSTEM, prompt, json_mode=True, faults=self.executor.faults, meter=self.meter), 40))
@@ -694,7 +722,13 @@ class Session:
                     self.pending_confirms.append(item)
                 await self.send({"type": "memory_confirm", **item})
                 continue
-            if op["op"] == "forget":
+            if op["op"] == "observe" and stated(str(op.get("evidence") or "")):
+                op = {**op, "op": "set", "kind": "persistent"}   # said outright: long-term at once (memory.stated)
+            if op["op"] == "observe":
+                # a pattern noticed in this conversation: short-term, until seen in enough separate conversations
+                tool, args = "observe", {"key": op["key"], "value": str(op.get("value", "")), "conversation": self.id,
+                                         "source": str(op.get("evidence") or "")[:300]}
+            elif op["op"] == "forget":
                 tool, args = "forget_memory", {"key": op["key"]}
             else:
                 tool = "remember"

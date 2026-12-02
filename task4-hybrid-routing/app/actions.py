@@ -26,7 +26,7 @@ from .store import Store
 KIND = {"list_reminders": READ, "set_reminder": IDEMPOTENT, "update_reminder": IDEMPOTENT,
         "cancel_reminder": IDEMPOTENT, "send_message": ONCE,
         # memory writes (Task 3), proposed by the memory extractor, not by the chat model
-        "remember": IDEMPOTENT, "forget_memory": IDEMPOTENT}
+        "remember": IDEMPOTENT, "forget_memory": IDEMPOTENT, "observe": IDEMPOTENT}
 
 TOOLS = [
     types.FunctionDeclaration(
@@ -93,9 +93,9 @@ class Executor:
             raise Transient("the service refused the request (drill); nothing happened")
         if tool == "list_reminders":
             result = {"status": "ok", "reminders": await asyncio.to_thread(self.store.reminders, self.session)}
-        elif tool in ("remember", "forget_memory"):
+        elif tool in ("remember", "forget_memory", "observe"):
             vec = None
-            if tool == "remember" and self.llm is not None and not self.faults.offline and not args.get("_private"):
+            if tool in ("remember", "observe") and self.llm is not None and not self.faults.offline and not args.get("_private"):
                 from .memory import fact_text, norm_key
                 try:   # embedded once, when saved; without it the fact is still kept (retrieval falls back)
                     vec = (await self.llm.embed([fact_text(norm_key(args.get("key")), str(args.get("value")))],

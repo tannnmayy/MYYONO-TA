@@ -1,7 +1,7 @@
 # Task 3: context and memory
 
-It remembers you across conversations, keeps what it remembers correct, and finds the part that matters for each
-message. Built on Tasks 1 and 2: streaming chat with interruption and voice, and actions that never run stale or
+It remembers you across conversations, keeps what it remembers correct, finds the part that matters for each
+message, and **learns how you operate from what you keep doing**, not only from what you say. Built on Tasks 1 and 2: streaming chat with interruption and voice, and actions that never run stale or
 twice.
 
 ```
@@ -16,13 +16,37 @@ conversation** and ask *"Suggest dinner for tonight"*. The **Memory** panel show
 for the last reply** shows which facts were retrieved and why. **Drills → Time travel** jumps 7 days ahead: the Delhi
 fact expires and Pune is back.
 
-## Three tiers
+## The layers
 
-| Tier | Example | How long it lives | Where |
+| Layer | Example | How long it lives | Where |
 |---|---|---|---|
 | Conversation context | everything said in this chat | this conversation | Task 1's history: recent turns word for word, plus a running summary |
 | **Temporary facts** | "I'm in Delhi this weekend", "I have a cold" | until an **expiry** set when saved | `memories`, `kind = temporary`, `expires_at` |
-| **Persistent facts** | name, home city, diet, allergies, family, job | until corrected or forgotten | `memories`, `kind = persistent` |
+| **Observations** (short-term) | *noticed*, never said: keeps asking about Python, mentions the gym | until seen in 3 conversations, or 30 days unseen | `observations`: which conversations each was seen in |
+| **Persistent facts** (long-term) | name, home city, diet, family, job, and habits learned from observations | until corrected or forgotten | `memories`, `kind = persistent` |
+
+### How short-term becomes long-term
+
+```mermaid
+flowchart LR
+    S["You SAY it<br/>'I'm vegetarian'"] -->|strong evidence| LT[("Long-term memory")]
+    N["It NOTICES it<br/>you ask about Python"] --> O["Observation<br/>seen in 1 conversation"]
+    O -->|"seen again in another conversation"| O2["seen in 2"]
+    O2 -->|"3 separate conversations"| LT
+    O -->|"matches something already known"| R["Reinforce it<br/>(confirmed +1, no duplicate)"]
+    O -->|"not seen for 30 days"| F["Fades away"]
+    LT -->|"you delete it / 'forget that'"| X["Dismissed: never relearned"]
+```
+
+- **Something you say about yourself goes straight to long-term memory.** You said it, so that's strong evidence.
+- **Something it notices starts short-term.** One Python question might be for a friend. Three conversations about
+  Python means it's an interest. Counting *separate conversations*, not messages, stops one long chat from looking
+  like a habit.
+- **A match reinforces; it doesn't duplicate.** "Just got back from the gym", after "I go to the gym every
+  morning", confirms the existing memory.
+- **Unrepeated evidence fades,** so a one-off doesn't become part of who you are.
+- **You stay in control.** Delete a learned habit, or say "forget that", and it is never learned back from
+  observation.
 
 Memory belongs to the **user**, not the conversation. It is in SQLite (`data/memory.db`), so it survives new
 conversations and server restarts.
@@ -35,7 +59,8 @@ conversations and server restarts.
 | Retrieve relevant context | Each fact is **embedded when saved** (`gemini-embedding-001`). Each message is embedded once, and the closest facts (cosine ≥ 0.45, top 8) go into the prompt. Core identity and active temporary facts are always included | `test_retrieval_picks_what_is_relevant` ("gift for my sister?" ranked the sister's birthday first, 0.66) |
 | Temporary vs persistent | The extractor classifies each fact. Temporary facts get an expiry, and when unsure it picks temporary. Expired facts are never retrieved | live scenario 3 (Delhi now; Pune a week later, with Delhi not even retrieved) |
 | Update on correction | Facts are **named slots**. A correction writes the same key, and the old row is kept but superseded. A partial unique index makes two live values for one key impossible | live scenarios 2 and 4. Rules: `test_the_database_refuses_two_live_values_for_one_key` |
-| At least 3 scenarios | Five, below | `tests/test_live_memory.py` |
+| At least 3 scenarios | Seven, below | `tests/test_live_memory.py` |
+| *Beyond the task:* learning how the user operates | Observations promoted to long-term memory on repeated evidence (above) | live scenarios 6 and 7; 5 rule tests |
 
 ### The scenarios (each test checks the database, not just the reply)
 
@@ -50,6 +75,13 @@ conversations and server restarts.
    **never written at all**, not even as a superseded row.
 5. **Forget, and a contradiction:** "forget my peanut allergy" removes it. "I had a chicken burger yesterday" is
    **not** saved over "vegetarian": the next reply asks *"Are you still vegetarian, or have you changed your diet?"*
+6. **A habit learned, never stated:** Python questions in three separate conversations.
+   - After the 1st and 2nd: an observation only, nothing long-term.
+   - After the 3rd: `interest.python = asks about Python programming` is long-term ("noticed in 3 conversations").
+   - A 4th conversation, "suggest a weekend project", got *"Build a simple script in Python that automatically
+     organizes your downloads folder…"*.
+7. **Stated, then reinforced:** "I go to the gym every morning before work" is long-term at once. In a later
+   conversation, "just got back from the gym" **reinforces** it (confirmed 2) instead of adding a second memory.
 
 ## Design decisions, and why
 
@@ -82,6 +114,14 @@ conversations and server restarts.
 
 ## What was found while testing
 
+- **A stated habit filed as an observation.** The extractor filed "I go to the gym every morning" as something
+  *noticed*, so it would have needed three conversations. A code check now treats first-person habit statements ("I
+  go… every morning", "I always…", "I love…") as stated, and stores them long-term at once.
+- **The counter copied into a value.** A learned value read "asks about Python programming (3 of 4
+  conversations)", copied from the prompt. Such counters are stripped in code.
+- **Forgetting before anything was noticed** ("forget that I go to the gym") didn't stop the habit being learned
+  later. Forgetting now records a dismissal even when there's nothing to dismiss yet. A rule test found this.
+
 - **Every memory update crashed silently** (live tests): one code path never assigned the operation name, and the
   background task's error went unlogged. The extractor's own output was right (`diet = vegetarian, persistent`…).
   Fixed, and a crash in the update now logs and never stops the conversation.
@@ -94,7 +134,7 @@ conversations and server restarts.
   as it is planned. A late correction is then *prevented* only if you are already typing or speaking. Otherwise it
   is *compensated*: the reminder is changed, never doubled. The tests now behave like a real user, signalling at once.
 
-**Test results (2 Dec 2026, real API):** the full suite passed 49 of 50; the one failure (date formats, below) was fixed and that scenario re-run 3 of 3. It covers the memory rules
+**Test results (2 Dec 2026, real API):** 64 tests. In the final run, 62 passed. One failure was an over-strict test (fixed); the other hit Google's free-tier rate limit, and both passed when re-run. It covers the memory rules
 (11), memory scenarios live (6), the coordinator and store rules (18), Task 2's actions live (9), and Task 1's chat
 live (7).
 

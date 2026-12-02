@@ -116,3 +116,67 @@ def test_retrieval_without_embeddings_falls_back_rather_than_failing(tmp_path):
 
 def test_cosine():
     assert cosine([1, 0], [1, 0]) == 1.0 and cosine([1, 0], [0, 1]) == 0.0
+
+
+# -- consolidation: noticed patterns become long-term only with evidence ---------------------------------
+def observe(s, key, value, conversation, op, now, user="u1"):
+    return s.apply(op, user, "observe", {"key": key, "value": value, "conversation": conversation}, None, now)
+
+
+def test_a_pattern_seen_in_one_conversation_stays_short_term(tmp_path):
+    s = MemoryStore(tmp_path / "m.db")
+    now = time.time()
+    for i in range(3):                                   # asked three times, but in the same conversation
+        out = observe(s, "interest.python", "asks about Python", "conv-A", "o%d" % i, now + i)
+    assert out["observed"] == 1 and not s.live("u1", now + 5)
+    assert s.observations("u1", now + 5) == [{"key": "interest.python", "value": "asks about Python", "seen": 1,
+                                              "needed": 3}]
+
+
+def test_seen_in_three_separate_conversations_it_becomes_long_term(tmp_path):
+    s = MemoryStore(tmp_path / "m.db")
+    now = time.time()
+    observe(s, "interest.python", "asks about Python", "conv-A", "o1", now)
+    observe(s, "interest.python", "asks about Python", "conv-B", "o2", now + 3600)
+    out = observe(s, "interest.python", "asks about Python programming", "conv-C", "o3", now + 7200)
+    assert out.get("promoted")
+    [(m, _)] = s.live("u1", now + 7300)
+    assert (m["key"], m["kind"], m["confirmed"]) == ("interest.python", "persistent", 3)
+    assert m["source"] == "noticed in 3 conversations"
+    assert s.observations("u1", now + 7300) == [], "no longer short-term"
+
+
+def test_a_pattern_matching_long_term_memory_reinforces_it_instead_of_duplicating(tmp_path):
+    s = MemoryStore(tmp_path / "m.db")
+    now = time.time()
+    remember(s, "habit.gym", "goes to the gym every morning", op="a", now=now)     # stated outright
+    out = observe(s, "habit.gym", "mentions the gym", "conv-B", "o1", now + 60)
+    assert out.get("reinforced")
+    [(m, _)] = s.live("u1", now + 120)
+    assert m["value"] == "goes to the gym every morning" and m["confirmed"] == 2, "one memory, confirmed twice"
+
+
+def test_old_evidence_fades(tmp_path):
+    s = MemoryStore(tmp_path / "m.db")
+    now = time.time()
+    observe(s, "interest.chess", "asks about chess", "conv-A", "o1", now)
+    observe(s, "interest.chess", "asks about chess", "conv-B", "o2", now + 86400)
+    later = now + 60 * 86400                              # two months on: the earlier sightings no longer count
+    out = observe(s, "interest.chess", "asks about chess", "conv-C", "o3", later)
+    assert out["observed"] == 1 and not out.get("promoted") and s.live("u1", later) == []
+
+
+def test_a_deleted_or_forgotten_habit_is_never_learned_again(tmp_path):
+    s = MemoryStore(tmp_path / "m.db")
+    now = time.time()
+    for i, conv in enumerate("ABC"):
+        observe(s, "interest.python", "asks about Python", conv, "o%d" % i, now + i)
+    [(m, _)] = s.live("u1", now + 10)
+    assert s.delete("u1", m["id"], now + 11)
+    for i, conv in enumerate("DEF"):
+        out = observe(s, "interest.python", "asks about Python", conv, "p%d" % i, now + 20 + i)
+    assert "not learned" in out["note"] and s.live("u1", now + 30) == []
+    s.apply("f1", "u1", "forget_memory", {"key": "habit.gym"}, None, now + 40)    # "forget that I go to the gym"
+    for i, conv in enumerate("GHI"):
+        out = observe(s, "habit.gym", "mentions the gym", conv, "q%d" % i, now + 50 + i)
+    assert "not learned" in out["note"]

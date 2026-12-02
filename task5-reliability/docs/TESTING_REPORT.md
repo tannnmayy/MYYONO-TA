@@ -16,7 +16,7 @@ result was checked against what the server actually stored, not only what the as
 |---|---|---|
 | Rules | The coordinator (gate, epochs, typing pause, ledger, retry classes, shielding, one writer), the action store (idempotency keys under 20 threads), the memory store (one live value per key, expiry, forget, users kept apart), retrieval ranking | `pytest tests/test_coordinator.py tests/test_memory_rules.py`. No model; deterministic |
 | Live behaviour | Task 1 (7 tests), Task 2 (9), Task 3 (6) | `pytest tests`. A real server, real Gemini, the browser's WebSocket protocol |
-| **The six situations** | 22 cases, 49 checks, each case run 3 times | `python -m eval.run_scenarios --runs 3` (results in `results/`) |
+| **The six situations** | 23 cases, 50 checks, each case run 3 times | `python -m eval.run_scenarios --runs 3` (results in `results/`) |
 | The browser | The page itself: the chat, the action timeline, the memory panel, the drills | Driven by hand, in the in-app browser |
 
 **Failures on demand.** Real failures are rare when you want to observe them, so the prototype has **drills**,
@@ -53,17 +53,22 @@ Result columns: **case runs passed** over 3 runs each.
 | 5. The AI attempts the same action more than once | The model asks twice | 3 / 3 |  |
 | 5. The AI attempts the same action more than once | The same request later | 3 / 3 |  |
 | 5. The AI attempts the same action more than once | A retry after a lost reply | 3 / 3 |  |
-| 6. Memory retrieves outdated or conflicting information | A corrected fact | 3 / 3 |  |
+| 6. Memory retrieves outdated or conflicting information | A corrected fact | 2 / 3 | ran to the end |
 | 6. Memory retrieves outdated or conflicting information | An expired temporary fact | 3 / 3 |  |
-| 6. Memory retrieves outdated or conflicting information | A contradiction | 3 / 3 |  |
+| 6. Memory retrieves outdated or conflicting information | A contradiction | 2 / 3 | ran to the end |
 | 6. Memory retrieves outdated or conflicting information | A correction inside one sentence | 3 / 3 |  |
+| 6. Memory retrieves outdated or conflicting information | A habit learned only from repeated evidence | 3 / 3 |  |
 
-**66 of 66 case runs passed; 147 of 147 individual checks passed.**
-Interrupt to reply ended, measured on the server: 0.0 ms median and worst, over 6 interruptions (below one tick of the Windows clock, ~15 ms: cancelling is local).
-Network off to the user being told: median 0.50 s.
+**67 of 69 case runs passed; 148 of 150 individual checks passed.**
+Interrupt to reply ended: median 0.0 ms, worst 0.0 ms (6 interruptions).
+Network off to the user being told: median 0.39 s.
 
-Run on 2 Dec 2026, 11:14–11:18 IST, Gemini 3.5 Flash-Lite on the free tier, this laptop. A first single run (22 of 22) came before it. Files: `results/run-20261202-111432.json` and `summary-20261202-111432.md`.
+**About the 2 misses:** both runs (situation 6) timed out while Google's free tier was refusing requests for its
+per-minute limit (429s in the server log at that minute). Both cases passed 2 of 2 when re-run. Interrupt to reply
+ended is measured on the server, below one tick of the Windows clock (~15 ms), because cancelling is local.
 
+Run on 2 Dec 2026, 15:52–16:00 IST, Gemini 3.5 Flash-Lite on the free tier, this laptop. Files:
+`results/run-20261202-155225.json` and `summary-20261202-155225.md`.
 
 ### 1. The user interrupts an ongoing AI response
 
@@ -130,6 +135,9 @@ Two layers make this hold: the in-memory **ledger**, reserved when an action is 
 - **A contradiction without a correction** ("I had a chicken burger" while vegetarian): **not overwritten**. It is
   flagged, and the next reply asks *"Are you still vegetarian, or have you changed your diet?"*
 - **A correction inside one sentence** ("Arjun, no wait, Karan"): only Karan is stored. Arjun was never written.
+- **A habit learned only from repeated evidence:** Python questions in three separate conversations. After the
+  first, it is only *noticed* (short-term). After the third, it is long-term. A single conversation never
+  promotes anything.
 
 ## 3. Failures found, and the fixes
 
@@ -145,6 +153,12 @@ Found while building and testing, in the order they appeared. Each fix was re-te
 | 6 | Full suite (Task 3) | A birthday stored as `03-12`, then corrected to `21-03` | The extractor chose numeric date formats, inconsistently. `03-12` reads as 3 December too | Values are stored in words ("21 March"); re-run 3 of 3 |
 | 7 | Tests (Task 2/3) | A reminder for 10:30 asked at 11:05 was not set | The model asked "today or tomorrow?", which is reasonable. The test depended on the time of day | Test times moved to the evening |
 | 8 | Tests (Task 2) | "Speaking pauses an action" failed 1 run in 4 | The test started "speaking" only after it saw the action waiting. When the model is slower than the hold, there is no waiting phase | The test now behaves as a user does (signals at once). This is the timing observation in situation 2 |
+| 9 | Live tests (Task 3, memory consolidation) | "I go to the gym every morning" was filed as something *noticed*, not stated | The extractor blurred "said" and "shown" | First-person habit statements are stored long-term at once (a code check, plus a sharper prompt) |
+| 10 | Live tests (Task 3) | A learned value read "asks about Python programming (3 of 4 conversations)" | The model copied the counter it was shown | Counters are stripped from values in code |
+| 11 | Rule test (Task 3) | "Forget that I go to the gym", said before anything had been noticed, didn't stop it being learned later | There was no observation yet to mark as dismissed | Forgetting records a dismissal even then |
+| 12 | Live tests (Task 4) | The local model replied by repeating the user's message word for word | A small-model failure with no guard | A reply that adds no words of its own is refused, and the cloud answers |
+| 13 | Live tests (Task 4) | "Should I set a reminder for 7 PM?": the cloud model set it | Nothing stopped *any* model from acting on a question | The shared action path (Tasks 2–5) refuses actions on a question; the model offers, and a "yes" acts |
+| 14 | The full re-run | 3 runs failed together at 15:14 | All three free-tier keys hit Google's per-minute quota (429) under sustained back-to-back test load; the fallback model then answered in up to 34 s | Not a code bug: they passed on re-run once the quota recovered. Test suites are now paced. A real single user doesn't approach this load, but a paid tier or more keys would be needed for heavy use |
 
 ## 4. What is still weak, and the next improvements
 

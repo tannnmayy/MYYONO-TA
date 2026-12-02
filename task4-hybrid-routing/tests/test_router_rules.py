@@ -131,3 +131,15 @@ def test_private_turns_are_redacted_for_the_cloud_but_kept_for_the_device():
 def test_keyword_scoring_for_on_device_memory():
     assert keyword_score("what should I cook for dinner", "diet: vegetarian") == 0
     assert keyword_score("when is my sister's birthday", "sister birthday: 21 March") > 0
+
+
+def test_a_reply_that_echoes_the_user_is_refused():
+    from app.router import echoes
+    said = "Just got back from the gym, legs are sore! What's a good stretch for sore legs? One line."
+    assert reply_ok(said.replace("What's", "What is"), said) != ""
+    assert reply_ok("The capital of France is Paris.", "what is the capital of France?") == ""
+    assert not echoes("Hello! How can I help?", "hi there!")
+
+
+def test_asking_for_a_good_something_is_advice():
+    assert d("What's a good stretch for sore legs?").where == "cloud"

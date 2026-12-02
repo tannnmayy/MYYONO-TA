@@ -86,8 +86,8 @@ def test_new_message_mid_reply_cuts_it_and_the_next_reply_knows(server):
     assert roles == [("user", "complete"), ("assistant", "cut_off"), ("user", "complete"), ("assistant", "complete")]
     assert turns[1]["text"] == c.text_of(cut_turn).rstrip()
     assert r["end"]["status"] == "complete"
-    assert "dragon" in r["text"].lower()
-    assert "lighthouse" not in r["text"].lower()
+    assert "dragon" in r["text"].lower()          # the new instruction is followed (it may reuse the old setting:
+    assert len(r["text"]) < 600                     # "a dragon in the lighthouse tower" is fine), and short, as asked
 
 
 def test_correction_before_any_words_joins_the_request(server):

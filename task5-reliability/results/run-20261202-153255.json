@@ -1,0 +1,44 @@
+[
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A habit learned only from repeated evidence",
+  "ok": true,
+  "checks": [
+   {
+    "check": "after one conversation it is only noticed (short-term)",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "check": "after three separate conversations it is long-term",
+    "ok": true,
+    "detail": "[{'id': 1, 'key': 'interest.python', 'value': 'asks about Python programming', 'kind': 'persistent', 'expires_at': None, 'created': 1796205780.9734943, 'active': True, 'superseded_by': None, 'source': 'noticed in 3 conversations', 'confirmed': 3, 'last_confirmed': 1796205780.9734943}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 5.8
+  },
+  "notes": []
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A habit learned only from repeated evidence",
+  "ok": true,
+  "checks": [
+   {
+    "check": "after one conversation it is only noticed (short-term)",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "check": "after three separate conversations it is long-term",
+    "ok": true,
+    "detail": "[{'id': 2, 'key': 'interest.python', 'value': 'asks about Python programming', 'kind': 'persistent', 'expires_at': None, 'created': 1796205786.7411745, 'active': True, 'superseded_by': None, 'source': 'noticed in 3 conversations', 'confirmed': 3, 'last_confirmed': 1796205786.7411745}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 5.8
+  },
+  "notes": []
+ }
+]

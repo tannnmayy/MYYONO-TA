@@ -68,6 +68,7 @@ def sensitive(text: str) -> str:
 _NEEDS_CLOUD = [
     ("asks for an explanation", r"\b(explain|why|how (do|does|did|can|could|would|should|to)|what causes|teach me)\b"),
     ("asks for advice or an opinion", r"\b(should i|advice|advise|recommend|suggest|ideas?|gift|best way|"
+                                      r"what'?s a good|what is a good|any good|good (way|stretch|exercise|tip)s?|"
                                       r"is it (worth|safe|good)|"
                                       r"help me (decide|choose|prepare|plan|write|understand))\b"),
     ("asks for writing or planning", r"\b(write|draft|compose|plan|itinerary|summari[sz]e|translate|rewrite|essay|"
@@ -288,11 +289,27 @@ _CLAIMS = re.compile(r"\b(i'?ve|i have|i'?ll|i will|i just)\s+(set|added|created
                      r"have been|been)\s+(set|added|created|scheduled|sent|saved)\b", re.I)
 
 
-def reply_ok(text: str) -> str:
+def _words_of(text: str) -> List[str]:
+    return re.findall(r"[a-z0-9']+", (text or "").lower())
+
+
+def echoes(reply: str, user_words: str) -> bool:
+    """The reply mostly repeats the user's own message (measured 2 Dec 2026: Qwen3-4B answered "Just got back from the
+    gym… what's a good stretch?" with that sentence, word for word)."""
+    r, u = _words_of(reply), set(_words_of(user_words))
+    function = {"is", "are", "was", "the", "a", "an", "what", "what's", "whats", "it", "it's", "its", "for", "of", "to",
+                "and", "i", "you", "your", "my", "me", "do", "does", "one", "line", "please", "s"}
+    new = [w for w in r if w not in u and w not in function]   # what the reply adds of its own ("Paris")
+    return len(r) >= 6 and not new
+
+
+def reply_ok(text: str, user_words: str = "") -> str:
     """'' if the on-device model's words may be shown; else why not (then the cloud answers)."""
     t = (text or "").strip()
     if not t:
         return "an empty reply"
+    if user_words and echoes(t, user_words):
+        return "it repeated the user's message back"
     if len(t.split()) > 80:
         return "a long reply: that is the cloud model's job"
     if _CLAIMS.search(t):

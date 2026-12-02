@@ -180,3 +180,19 @@ def test_parallel_conversations_do_not_interfere(server):
         return await asyncio.gather(*[one(i) for i in range(5)])
     for sid, at in run(go()):
         assert times(session_view(server, sid)) == [at]
+
+
+def test_a_question_about_an_action_is_answered_not_acted_on(server):
+    """"Should I set a reminder…?" asks for an opinion. No model may act on it; a later "yes" does."""
+    async def go():
+        c = await Chat(server).connect()
+        await c.ask("Should I set a reminder for 7 PM to call my mother?")
+        before = session_view(server, c.sid)["reminders"]
+        await c.ask("Yes, please set it.")
+        await asyncio.sleep(0.5)
+        after = session_view(server, c.sid)["reminders"]
+        await c.close()
+        return before, after
+    before, after = run(go())
+    assert before == [], "a question created nothing: %s" % before
+    assert [x["time"] for x in after] == ["19:00"], "the yes did: %s" % after

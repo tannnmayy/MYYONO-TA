@@ -108,6 +108,8 @@ its oldest turns are folded into the summary in the background.
   requests are Task 2.
 - Voice uses the browser's speech services: Chrome or Edge only, Google's servers transcribe the audio, and
   headphones are needed.
+- Voice is tested automatically at the protocol level (a barge-in keeps only what was heard). The browser's
+  speech recognition and speech output themselves need a manual check with a microphone.
 
 ## Files
 

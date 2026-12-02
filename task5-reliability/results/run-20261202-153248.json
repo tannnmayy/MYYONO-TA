@@ -1,0 +1,76 @@
+[
+ {
+  "situation": "3. Multiple requests arrive simultaneously",
+  "case": "5 conversations at once",
+  "ok": true,
+  "checks": [
+   {
+    "check": "conversation for 18:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 4, 'text': 'take break number 0', 'time': '18:30'}]"
+   },
+   {
+    "check": "conversation for 19:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 2, 'text': 'take break number 1', 'time': '19:30'}]"
+   },
+   {
+    "check": "conversation for 20:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 1, 'text': 'take break number 2', 'time': '20:30'}]"
+   },
+   {
+    "check": "conversation for 21:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 5, 'text': 'take break number 3', 'time': '21:30'}]"
+   },
+   {
+    "check": "conversation for 22:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 3, 'text': 'take break number 4', 'time': '22:30'}]"
+   }
+  ],
+  "metrics": {
+   "parallel_total_s": 2.41,
+   "seconds": 2.5
+  },
+  "notes": []
+ },
+ {
+  "situation": "3. Multiple requests arrive simultaneously",
+  "case": "5 conversations at once",
+  "ok": true,
+  "checks": [
+   {
+    "check": "conversation for 18:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 7, 'text': 'take break number 0', 'time': '18:30'}]"
+   },
+   {
+    "check": "conversation for 19:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 8, 'text': 'take break number 1', 'time': '19:30'}]"
+   },
+   {
+    "check": "conversation for 20:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 6, 'text': 'take break number 2', 'time': '20:30'}]"
+   },
+   {
+    "check": "conversation for 21:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 10, 'text': 'take break number 3', 'time': '21:30'}]"
+   },
+   {
+    "check": "conversation for 22:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 9, 'text': 'take break number 4', 'time': '22:30'}]"
+   }
+  ],
+  "metrics": {
+   "parallel_total_s": 2.56,
+   "seconds": 2.6
+  },
+  "notes": []
+ }
+]

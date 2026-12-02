@@ -1,0 +1,54 @@
+[
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A corrected fact",
+  "ok": true,
+  "checks": [
+   {
+    "check": "one live value, the corrected one",
+    "ok": true,
+    "detail": "[{'id': 2, 'key': 'sister.priya.birthday', 'value': '21 March', 'kind': 'persistent', 'expires_at': None, 'created': 1796207587.3504405, 'active': True, 'superseded_by': None, 'source': 'Her birthday is on 21 March.', 'confirmed': 1, 'last_confirmed': None}]"
+   },
+   {
+    "check": "the outdated value is never retrieved",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the answer uses the corrected value",
+    "ok": true,
+    "detail": "21 March"
+   }
+  ],
+  "metrics": {
+   "seconds": 5.8
+  },
+  "notes": []
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A corrected fact",
+  "ok": true,
+  "checks": [
+   {
+    "check": "one live value, the corrected one",
+    "ok": true,
+    "detail": "[{'id': 4, 'key': 'sister.priya.birthday', 'value': '21 March', 'kind': 'persistent', 'expires_at': None, 'created': 1796207592.6930108, 'active': True, 'superseded_by': None, 'source': 'Her birthday is on 21 March.', 'confirmed': 1, 'last_confirmed': None}]"
+   },
+   {
+    "check": "the outdated value is never retrieved",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the answer uses the corrected value",
+    "ok": true,
+    "detail": "21 March"
+   }
+  ],
+  "metrics": {
+   "seconds": 5.3
+  },
+  "notes": []
+ }
+]

@@ -33,7 +33,7 @@ Try it:
 | No unsafe retries | Retries depend on the action's class. Reads are retried. Idempotent writes are retried **with the same key**, so a retry can't double them. A **once** action (sending a message) is **never** retried: a lost reply means "unknown", and the user is told | live: `test_a_lost_reply_on_a_reminder_is_retried_safely`, `test_a_lost_reply_on_a_message_is_never_resent`, `test_a_refused_reminder…` |
 | Concurrent requests | One writer per conversation (a lock), shared-nothing between conversations, SQLite transactions with the key check inside. See **[docs/CONCURRENCY.md](docs/CONCURRENCY.md)** | rules: `…never_overlap`. Live: `test_parallel_conversations_do_not_interfere` |
 
-**Test results (2 Dec 2026, real API): 34 of 34 pass in about 60 s.** That's 18 rule tests (coordinator and store, no
+**Test results (2 Dec 2026, real API): 39 of 39 pass.** That's 22 rule tests (coordinator, store and history, no
 model), 9 live action tests, and 7 live tests showing Task 1's behaviour still holds.
 
 ```
@@ -81,10 +81,17 @@ the page's timeline and written to `logs/<session>.jsonl`.
 7. **"Changed, not added" is enforced in code, not only in the prompt.** Small models forget instructions. The guard
    applies only to a reminder an *earlier plan of the same request* set, so "remind me at 8 and at 20" still makes
    two.
-8. **The drills are part of the product.** Real failures are rare at demo time, so the page can cause them on demand
+8. **A question is not a request.** "*Should I* set a reminder for 7?" asks for an opinion, so no model may act on
+   it; the model answers and offers. "*Can you* remind me at 7?" is a polite request, and it acts. A plain "yes"
+   afterwards does it.
+9. **The drills are part of the product.** Real failures are rare at demo time, so the page can cause them on demand
    (a slow service, a lost reply, a refusal) and show the handling live.
 
 ## What was found while testing
+
+- **A question was acted on.** For "Should I set a reminder for 7 PM to call my mother?", the cloud model set the
+  reminder. A check in the action path now refuses actions when the latest message is a question (not a polite
+  request). The model answers and offers instead, and a "yes" then does it. Tested live.
 
 - **A race in the ledger** (rule test): two identical actions planned at the same instant both got through, because
   the ledger entry was written only after the hold. It is now reserved at planning time. The database key would

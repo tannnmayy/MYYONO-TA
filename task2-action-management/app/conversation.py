@@ -20,6 +20,7 @@ import asyncio
 import datetime as dt
 import json
 import logging
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -66,6 +67,18 @@ Older turns to fold into it:
 Write the updated summary in at most 150 words, as plain sentences. Keep: what the user told you about \
 themselves and other people, instructions and preferences still in force (if they changed one, keep only the \
 latest version), decisions, actions carried out, and open questions. Drop small talk."""
+
+
+# A question about an action ("Should I set a reminder for 7?") is not a request for it. A polite request ("Can you
+# remind me at 7?") is.
+_QUESTION_ONLY = re.compile(r"^\W*(should|shall|is|are|was|were|do|does|did|would it|will it|what if|why|how about)\b",
+                            re.I)
+_POLITE_REQUEST = re.compile(r"^\W*(can|could|would|will)\s+(you|u)\b|^\W*please\b", re.I)
+
+
+def asks_only(open_request: str) -> bool:
+    last = (open_request or "").strip().split("\n")[-1]
+    return bool(_QUESTION_ONLY.search(last)) and not _POLITE_REQUEST.search(last)
 
 
 @dataclass
@@ -325,6 +338,14 @@ class Session:
                 for call in result.calls:
                     asked = dict(call.args or {})
                     tool, args = self._guard(call.name, asked, r.turn)
+                    if tool in ("set_reminder", "send_message") and asks_only(self.history.open_request()):
+                        # "Should I set a reminder for 7?" is a question, not a request (measured 2 Dec 2026: the
+                        # cloud model set it anyway). Answer and offer; act only on the user's yes.
+                        self.trace("question_guard", tool=tool, args=args)
+                        responses.append(types.Part.from_function_response(name=call.name, response={"result": {
+                            "status": "not_executed", "reason": "the user asked a question, not for this action: "
+                            "answer it, and offer to do it; act only if they say yes"}}))
+                        continue
                     rec = await self.coord.execute(
                         tool, args, KIND.get(tool, ONCE), r.turn,
                         lambda key, t=tool, a=args: self.executor.run(t, a, key))

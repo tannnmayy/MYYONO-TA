@@ -130,6 +130,11 @@ function renderMemories(items, pending, addOnly) {
     box.appendChild(d);
   }
 }
+function renderNoticing(items) {
+  const ul = $("noticing"); ul.innerHTML = "";
+  if (!items.length) { ul.innerHTML = '<li class="muted">nothing yet</li>'; return; }
+  for (const o of items) { const li = document.createElement("li"); li.textContent = `${o.key}: ${o.value} · ${o.seen} of ${o.needed} conversations`; ul.appendChild(li); }
+}
 function renderUsed(m) {
   $("memmode").textContent = m.mode ? "· " + m.mode : "";
   const ul = $("memused"); ul.innerHTML = "";
@@ -165,7 +170,7 @@ function handle(m) {
       $("sid").textContent = sid; renderHistory(m.history); renderReminders(m.reminders); renderOutbox(m.outbox || []);
       $("actions").innerHTML = '<li class="muted">none yet</li>'; actionEls.clear();
       for (const a of m.actions || []) renderAction({ ...a, type: "action" });
-      $("userid").textContent = m.user || user; renderMemories(m.memories || [], m.pending_confirms || []);
+      $("userid").textContent = m.user || user; renderMemories(m.memories || [], m.pending_confirms || []); renderNoticing(m.observations || []);
       renderUsed({ items: m.memory_used || [], mode: "" });
       setState("ready", true); break;
     case "user":
@@ -183,7 +188,7 @@ function handle(m) {
     case "action": renderAction(m); break;
     case "reminders": renderReminders(m.items); if (m.outbox) renderOutbox(m.outbox); break;
     case "drills": syncDrills(m); break;
-    case "memories": renderMemories(m.items, m.pending || []); break;
+    case "memories": renderMemories(m.items, m.pending || []); renderNoticing(m.observing || []); break;
     case "memory_used": renderUsed(m); break;
     case "memory_confirm": renderMemories(null, [m], true); break;
     case "turn_end": {

@@ -47,6 +47,8 @@ the 7 PM one is created exactly once.
   speaking, so a quick correction arrives before the action runs.
 - **No duplicates.** An identical action in the same request is not repeated. Every action also carries an
   idempotency key that the database refuses to accept twice, even after a restart.
+- **A question is not a request.** "Should I set a reminder?" gets an answer and an offer, not an action. "Can
+  you remind me?" acts.
 - **Safe retries.** If a reply is lost, a reminder is retried with the same key, so it can't be doubled. A text
   message is never retried, because it can't be checked; the user is told it may not have gone through.
 - **Concurrency.** One action at a time per conversation; conversations share nothing but the database. See
@@ -57,10 +59,11 @@ the 7 PM one is created exactly once.
 **What:** the assistant remembers the user across conversations and keeps that memory correct.
 
 **How, and why:**
-- **Three layers:**
+- **Layers:**
   - the current conversation (Task 1's history);
   - **temporary facts** that expire ("I'm in Delhi this weekend");
-  - **persistent facts** ("I'm vegetarian", "I live in Pune").
+  - **short-term observations** (patterns noticed, not yet trusted);
+  - **long-term facts** ("I'm vegetarian", "I live in Pune", and habits learned over time).
 - **After each reply, a background step reads what the user said** and decides what to save, update or forget.
   It runs after the reply, so the user never waits for it.
 - **Each fact has a name** (`diet`, `home_city`). A correction overwrites that name, and the old value is kept as
@@ -69,6 +72,14 @@ the 7 PM one is created exactly once.
   details.
 - **A contradiction that isn't an explicit correction is not saved over the old fact.** The assistant asks the
   user instead.
+- **It also learns how the user operates, from what they keep doing:**
+  - Something it *notices* (they ask about Python, they mention the gym) goes into a **short-term notebook**.
+  - When the same thing shows up in **3 separate conversations**, it is promoted to long-term memory.
+  - If it matches something already known, it **reinforces** that memory instead of creating a duplicate.
+  - If it isn't seen again within 30 days, it fades.
+  - Something the user *says* about themselves ("I'm vegetarian") goes to long-term memory straight away, because
+    it's strong evidence.
+  - The user can delete anything, and a deleted habit is never learned again.
 
 ## Task 4: local vs cloud
 
@@ -89,7 +100,7 @@ answers complex ones.
 
 **Trade-offs, measured** ([details](task4-hybrid-routing/docs/TRADEOFFS.md)):
 - **Speed:** 65% of turns were answered locally, at a 0.28 s median.
-- **Cost:** 16 cloud calls instead of 26.
+- **Cost:** 20 cloud calls instead of 26, memory learning included.
 - **Reliability:** it keeps working when the network is down.
 - **Privacy:** private data never leaves the computer.
 
@@ -104,5 +115,6 @@ A test runner drives the full prototype through the six required situations:
 - outdated or conflicting memory.
 
 It checks what was actually stored, not just what was said. Failures are switched on deliberately ("drills"): the
-network off, a lost reply, a dropped stream. Result: **66 of 66 runs passed**. Every failure found while building,
+network off, a lost reply, a dropped stream. Result: **67 of 69 runs passed**; the 2 misses were Google's free-tier
+rate limit, and both passed when re-run. Every failure found while building,
 and how it was fixed, is in the [testing report](task5-reliability/docs/TESTING_REPORT.md).

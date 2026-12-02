@@ -48,11 +48,11 @@ flowchart LR
 
 | Task | Evidence |
 |---|---|
-| 1 | 16/16 live tests. First words ~1.7 s; a reply stops ~15 ms after you interrupt |
-| 2 | 34/34 tests. "6 PM → actually 7 PM": 6 PM **never ran**, 7 PM ran once |
-| 3 | 5 memory scenarios live; a corrected fact is never retrieved; contradictions are asked about, not overwritten |
+| 1 | 16/16 tests (9 live). First words ~1.7 s; a reply stops ~15 ms after you interrupt |
+| 2 | 39/39 tests. "6 PM → actually 7 PM": 6 PM **never ran**, 7 PM ran once; a question ("should I set…?") is never acted on |
+| 3 | 64 tests, 7 live memory scenarios: a corrected fact is never retrieved; contradictions are asked about; a habit seen in 3 separate conversations is learned long-term, a one-off is not |
 | 4 | 26/26 routed correctly; **65%** of turns on-device at 0.28 s median; 0 wrong local actions; 0 private leaks ([trade-offs](task4-hybrid-routing/docs/TRADEOFFS.md)) |
-| 5 | **66/66** scenario runs, **147/147** checks, across all six required situations |
+| 5 | **67/69** scenario runs (the 2 misses: Google's free-tier per-minute limit, both passed on re-run), across all six required situations |
 
 ## Documents
 

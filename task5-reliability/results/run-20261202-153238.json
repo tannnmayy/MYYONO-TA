@@ -1,0 +1,54 @@
+[
+ {
+  "situation": "2. The user changes an instruction during execution",
+  "case": "6 PM -> 7 PM while the action waits",
+  "ok": true,
+  "checks": [
+   {
+    "check": "exactly one reminder, at 19:00",
+    "ok": true,
+    "detail": "[{'id': 1, 'text': 'Call Rahul', 'time': '19:00'}]"
+   },
+   {
+    "check": "the 18:00 plan never ran",
+    "ok": true,
+    "detail": "[({'time': '18:00', 'text': 'Call Rahul'}, 'never_ran'), ({'text': 'Call Rahul', 'time': '19:00'}, 'done')]"
+   },
+   {
+    "check": "18:00 never reached the store",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 4.2
+  },
+  "notes": []
+ },
+ {
+  "situation": "2. The user changes an instruction during execution",
+  "case": "6 PM -> 7 PM while the action waits",
+  "ok": true,
+  "checks": [
+   {
+    "check": "exactly one reminder, at 19:00",
+    "ok": true,
+    "detail": "[{'id': 2, 'text': 'Call Rahul', 'time': '19:00'}]"
+   },
+   {
+    "check": "the 18:00 plan never ran",
+    "ok": true,
+    "detail": "[({'time': '18:00', 'text': 'Call Rahul'}, 'never_ran'), ({'time': '19:00', 'text': 'Call Rahul'}, 'done')]"
+   },
+   {
+    "check": "18:00 never reached the store",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 4.0
+  },
+  "notes": []
+ }
+]

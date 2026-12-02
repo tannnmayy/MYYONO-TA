@@ -10,7 +10,8 @@ from Task 5.
 
 **Measured (2 Dec 2026, 26 labelled prompts, both real models):**
 - **26 of 26** prompts were answered in the expected place.
-- **65%** were answered on the device, at a **0.28 s** median against 0.61 s in the cloud.
+- **65%** were answered on the device, at a **0.28 s** median against 0.91 s in the cloud.
+- Cloud calls fell from 26 to **20**, including memory learning; all **90 tests** pass.
 - **0** wrong on-device actions, and **0** private turns reached the cloud.
 
 Full analysis: **[docs/TRADEOFFS.md](docs/TRADEOFFS.md)**.
@@ -129,6 +130,14 @@ on the device:
 
 ## What was found while building it
 
+- **The device echoed the user's message back as its reply** ("Just got back from the gym… what's a good
+  stretch?"). A reply that adds no words of its own is now refused, and the cloud answers. "What's a good…" is now
+  recognised as asking for advice.
+- **Task 4 learned less than Task 3.** Memory updates ran only when the user said "I/my", so questions answered
+  on-device ("what does a Python dict comprehension look like?") were never read, and their interests were never
+  learned. Now everything except small talk, errands (reminders) and private turns is read. This costs one
+  background cloud call per substantive turn; the eval counts it.
+
 - **The serving stack, not the model, caused the worst failures.** llama.cpp's Vulkan build split flash attention
   between CPU and GPU, and answers bled between requests: "why do cats purr?" got the previous question's answer.
   Fixed with `-fa off -np 1`; the same 16 requests were then correct and identical across repeats.
@@ -141,8 +150,8 @@ on the device:
   the user's own details now go to the cloud, and the device's prompt now carries the conversation summary too.
 - **Forcing structured tool calls (`required`) was too slow on this GPU** (over 4 s).
 - **"Should I set a reminder for 7 PM?":** the device's plan was refused by the check (a question). In one run the
-  cloud model then set the reminder anyway, reading the question as a request; in a later run it didn't. Cloud
-  plans pass the Task 2 coordinator, but not this question check.
+  cloud model then set the reminder anyway, reading the question as a request. Fixed in the shared action path
+  (Tasks 2–5): no model may act on a question. It answers and offers, and a "yes" does it. Tested live.
 - **The sensitive-data detector is deliberately eager.** In a test, "what a one-time password is for" was kept
   private because of the word "password". It is a false alarm, and the safe direction.
 
