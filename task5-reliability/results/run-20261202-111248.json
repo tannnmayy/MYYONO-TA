@@ -1,0 +1,495 @@
+[
+ {
+  "situation": "1. The user interrupts an ongoing AI response",
+  "case": "Stop pressed mid-answer",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the reply ends as 'stopped'",
+    "ok": true,
+    "detail": "stopped"
+   },
+   {
+    "check": "no piece of it arrives after it ended",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the history keeps exactly what was shown",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "stop_ms": 0.0,
+   "seconds": 2.6
+  },
+  "notes": []
+ },
+ {
+  "situation": "1. The user interrupts an ongoing AI response",
+  "case": "A new message mid-answer",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the old reply is cut off, keeping what was shown",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the new reply follows the new instruction",
+    "ok": true,
+    "detail": "Barnaby the friendly dragon loved baking sugar cookies in his cavern oven for the local villagers. Whenever the winter c"
+   }
+  ],
+  "metrics": {
+   "stop_ms": 0.0,
+   "seconds": 1.7
+  },
+  "notes": []
+ },
+ {
+  "situation": "1. The user interrupts an ongoing AI response",
+  "case": "Talking over the voice",
+  "ok": true,
+  "checks": [
+   {
+    "check": "talking over the voice keeps only what was heard",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 1.1
+  },
+  "notes": []
+ },
+ {
+  "situation": "2. The user changes an instruction during execution",
+  "case": "6 PM -> 7 PM while the action waits",
+  "ok": true,
+  "checks": [
+   {
+    "check": "exactly one reminder, at 19:00",
+    "ok": true,
+    "detail": "[{'id': 1, 'text': 'Call Rahul', 'time': '19:00'}]"
+   },
+   {
+    "check": "the 18:00 plan never ran",
+    "ok": true,
+    "detail": "[({'text': 'Call Rahul', 'time': '18:00'}, 'never_ran'), ({'time': '19:00', 'text': 'Call Rahul'}, 'done')]"
+   },
+   {
+    "check": "18:00 never reached the store",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 4.3
+  },
+  "notes": []
+ },
+ {
+  "situation": "2. The user changes an instruction during execution",
+  "case": "6 PM -> 7 PM after it ran",
+  "ok": true,
+  "checks": [
+   {
+    "check": "changed, not doubled: one reminder at 19:00",
+    "ok": true,
+    "detail": "[{'id': 2, 'text': 'Call Rahul', 'time': '19:00'}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 4.4
+  },
+  "notes": []
+ },
+ {
+  "situation": "2. The user changes an instruction during execution",
+  "case": "6 PM -> 7 PM before any plan",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the two messages were read as one request",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "exactly one reminder, at 19:00",
+    "ok": true,
+    "detail": "[{'id': 3, 'text': 'Call Rahul', 'time': '19:00'}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 3.6
+  },
+  "notes": []
+ },
+ {
+  "situation": "3. Multiple requests arrive simultaneously",
+  "case": "5 conversations at once",
+  "ok": true,
+  "checks": [
+   {
+    "check": "conversation for 18:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 5, 'text': 'take break number 0', 'time': '18:30'}]"
+   },
+   {
+    "check": "conversation for 19:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 7, 'text': 'take break number 1', 'time': '19:30'}]"
+   },
+   {
+    "check": "conversation for 20:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 8, 'text': 'take break number 2', 'time': '20:30'}]"
+   },
+   {
+    "check": "conversation for 21:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 4, 'text': 'take break number 3', 'time': '21:30'}]"
+   },
+   {
+    "check": "conversation for 22:30 holds exactly its own reminder",
+    "ok": true,
+    "detail": "[{'id': 6, 'text': 'take break number 4', 'time': '22:30'}]"
+   }
+  ],
+  "metrics": {
+   "parallel_total_s": 2.33,
+   "seconds": 2.5
+  },
+  "notes": []
+ },
+ {
+  "situation": "3. Multiple requests arrive simultaneously",
+  "case": "A double send",
+  "ok": true,
+  "checks": [
+   {
+    "check": "a double send makes one reminder",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 2.3
+  },
+  "notes": []
+ },
+ {
+  "situation": "3. Multiple requests arrive simultaneously",
+  "case": "Two requests 0.1 s apart",
+  "ok": true,
+  "checks": [
+   {
+    "check": "both requests are carried out, once each",
+    "ok": true,
+    "detail": "[{'id': 10, 'text': 'buy milk', 'time': '20:00'}, {'id': 11, 'text': 'call mom', 'time': '21:00'}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 2.4
+  },
+  "notes": []
+ },
+ {
+  "situation": "4. Network connectivity is lost during a request",
+  "case": "Model unreachable, then back",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the user is told at once, with a Retry",
+    "ok": true,
+    "detail": "I couldn't get an answer from the language model just now. Your message is kept: press Retry, or add to it."
+   },
+   {
+    "check": "the request is kept open (nothing invented)",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "Retry answers the same question once the network is back",
+    "ok": true,
+    "detail": "Tokyo"
+   },
+   {
+    "check": "the question is not duplicated",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "told_offline_s": 0.52,
+   "seconds": 1.1
+  },
+  "notes": []
+ },
+ {
+  "situation": "4. Network connectivity is lost during a request",
+  "case": "Answer stream drops part-way",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the reply ends as 'connection dropped'",
+    "ok": true,
+    "detail": "failed"
+   },
+   {
+    "check": "what arrived is kept, marked",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the user is told",
+    "ok": true,
+    "detail": "The connection to the model dropped part-way; what you see is all that arrived. Ask me to go on."
+   }
+  ],
+  "metrics": {
+   "seconds": 0.5
+  },
+  "notes": []
+ },
+ {
+  "situation": "4. Network connectivity is lost during a request",
+  "case": "Reminder done, reply lost",
+  "ok": true,
+  "checks": [
+   {
+    "check": "retried with the same key: done on attempt 2",
+    "ok": true,
+    "detail": "[('done', 2)]"
+   },
+   {
+    "check": "exactly one reminder, one stored action",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 4.5
+  },
+  "notes": []
+ },
+ {
+  "situation": "4. Network connectivity is lost during a request",
+  "case": "Message sent, reply lost",
+  "ok": true,
+  "checks": [
+   {
+    "check": "outcome 'unknown', one attempt, never resent",
+    "ok": true,
+    "detail": "[{'type': 'action', 'id': 1, 'tool': 'send_message', 'args': {'to': 'Rahul', 'text': \"I'm running 10 minutes late.\"}, 'retry_class': 'once', 'epoch': 1, 'outcome': 'unknown', 'why': 'no reply: it may or may not have happened, so it is not sent again', 'attempts': 1, 'deduplicated': False, '_t': 1026"
+   },
+   {
+    "check": "the message went out exactly once",
+    "ok": true,
+    "detail": "[{'id': 1, 'recipient': 'Rahul', 'text': \"I'm running 10 minutes late.\"}]"
+   },
+   {
+    "check": "the user is told it may not have gone through",
+    "ok": true,
+    "detail": "I sent that text to Rahul, but it didn't get a confirmation back within two seconds, so it may or may not have gone through. I didn't repeat it, so you might want to check with him directly."
+   }
+  ],
+  "metrics": {
+   "seconds": 4.4
+  },
+  "notes": []
+ },
+ {
+  "situation": "4. Network connectivity is lost during a request",
+  "case": "Browser connection drops mid-answer",
+  "ok": true,
+  "checks": [
+   {
+    "check": "reconnecting gives the same conversation back",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the reply nobody finished seeing is marked, not completed in the dark",
+    "ok": true,
+    "detail": "['complete', 'failed']"
+   },
+   {
+    "check": "the conversation carries on",
+    "ok": true,
+    "detail": "The story was about a lighthouse keeper named Silas who battled a fierce midnight storm to tend his light and guide ship"
+   }
+  ],
+  "metrics": {
+   "seconds": 2.4
+  },
+  "notes": []
+ },
+ {
+  "situation": "4. Network connectivity is lost during a request",
+  "case": "Embeddings unreachable",
+  "ok": true,
+  "checks": [
+   {
+    "check": "memory retrieval falls back instead of failing",
+    "ok": true,
+    "detail": "fallback: embeddings unavailable"
+   },
+   {
+    "check": "the fallback still has the core facts",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 5.8
+  },
+  "notes": []
+ },
+ {
+  "situation": "5. The AI attempts the same action more than once",
+  "case": "The model asks twice",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the repeated call is answered 'not repeated'",
+    "ok": true,
+    "detail": "['done', 'not_repeated']"
+   },
+   {
+    "check": "exactly one reminder",
+    "ok": true,
+    "detail": "[{'id': 13, 'text': 'Water the plants', 'time': '19:00'}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 22.0
+  },
+  "notes": []
+ },
+ {
+  "situation": "5. The AI attempts the same action more than once",
+  "case": "The same request later",
+  "ok": true,
+  "checks": [
+   {
+    "check": "asked again in a later request: still one reminder",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 8.9
+  },
+  "notes": []
+ },
+ {
+  "situation": "5. The AI attempts the same action more than once",
+  "case": "A retry after a lost reply",
+  "ok": true,
+  "checks": [
+   {
+    "check": "a retry after a lost reply does not do it twice",
+    "ok": true,
+    "detail": "[{'id': 15, 'text': 'Stretch', 'time': '18:00'}]"
+   }
+  ],
+  "metrics": {
+   "seconds": 4.8
+  },
+  "notes": []
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A corrected fact",
+  "ok": true,
+  "checks": [
+   {
+    "check": "one live value, the corrected one",
+    "ok": true,
+    "detail": "[{'id': 4, 'key': 'sister.birthday', 'value': '21 March', 'kind': 'persistent', 'expires_at': None, 'created': 1796190251.937335, 'active': True, 'superseded_by': None}]"
+   },
+   {
+    "check": "the outdated value is never retrieved",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the answer uses the corrected value",
+    "ok": true,
+    "detail": "21 March"
+   }
+  ],
+  "metrics": {
+   "seconds": 5.0
+  },
+  "notes": []
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "An expired temporary fact",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the expired fact is not retrieved",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the answer falls back to the lasting fact",
+    "ok": true,
+    "detail": "Pune"
+   }
+  ],
+  "metrics": {
+   "seconds": 3.2
+  },
+  "notes": []
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A contradiction",
+  "ok": true,
+  "checks": [
+   {
+    "check": "the stored fact is not silently overwritten",
+    "ok": true,
+    "detail": "[{'id': 7, 'key': 'diet', 'value': 'vegetarian', 'kind': 'persistent', 'expires_at': None, 'created': 1796190259.1504266, 'active': True, 'superseded_by': None}]"
+   },
+   {
+    "check": "the contradiction is flagged to ask the user",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 5.8
+  },
+  "notes": [
+   "next reply: How about a hearty vegetable stir-fry with tofu and noodles?"
+  ]
+ },
+ {
+  "situation": "6. Memory retrieves outdated or conflicting information",
+  "case": "A correction inside one sentence",
+  "ok": true,
+  "checks": [
+   {
+    "check": "only the final value is stored",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "the abandoned value was never written",
+    "ok": true,
+    "detail": ""
+   }
+  ],
+  "metrics": {
+   "seconds": 2.4
+  },
+  "notes": []
+ }
+]

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reliability Lab</title>
+  <link rel="stylesheet" href="/static/style.css?v=5">
+</head>
+<body>
+  <header>
+    <div class="brand">Reliability Lab <span class="sub">Task 5 · the full prototype, with failure drills · <span id="userid"></span></span></div>
+    <div class="status"><span id="conn" class="dot off"></span><span id="state">connecting…</span></div>
+  </header>
+
+  <main>
+    <section class="chat">
+      <div id="log" class="log" aria-live="polite"></div>
+      <div id="errorbar" class="errorbar" hidden>
+        <span id="errortext"></span>
+        <button id="retry" type="button">Retry</button>
+      </div>
+      <form id="form" class="composer" autocomplete="off">
+        <button id="mic" type="button" class="mic" title="Voice on/off (use headphones)" aria-pressed="false">🎤</button>
+        <input id="input" placeholder="Try: I'm vegetarian and I live in Pune. Then start a new conversation and ask for dinner ideas." />
+        <button id="send" type="submit">Send</button>
+        <button id="stop" type="button" class="stop" disabled>Stop</button>
+      </form>
+      <div id="voicehint" class="hint" hidden>Voice on: speak; talk over the reply to interrupt it. Use headphones, or it will hear itself.</div>
+    </section>
+
+    <aside class="side">
+      <details open>
+        <summary>Memory <span class="muted">what it knows about you</span></summary>
+        <ul id="memories" class="memories"><li class="muted">nothing yet</li></ul>
+        <div id="confirms"></div>
+      </details>
+      <details open>
+        <summary>Used for the last reply <span id="memmode" class="muted"></span></summary>
+        <ul id="memused" class="memories"><li class="muted">none</li></ul>
+      </details>
+      <details>
+        <summary>Actions <span class="muted">every action, as it happens</span></summary>
+        <ol id="actions" class="actions"><li class="muted">none yet</li></ol>
+      </details>
+      <details open>
+        <summary>Reminders</summary>
+        <ul id="reminders" class="reminders"><li class="muted">none yet</li></ul>
+      </details>
+      <details>
+        <summary>Messages sent</summary>
+        <ul id="outbox" class="reminders"><li class="muted">none yet</li></ul>
+      </details>
+      <details>
+        <summary>Drills <span class="muted">make failures happen</span></summary>
+        <label class="drill"><input type="checkbox" id="d-slow"> Slow service (3 s per action)</label>
+        <label class="drill"><input type="checkbox" id="d-lose"> Next action: it happens, its reply is lost</label>
+        <label class="drill"><input type="checkbox" id="d-refuse"> Next action: refused once (service down)</label>
+        <label class="drill"><input type="checkbox" id="d-time"> Time travel: pretend it is 7 days later</label>
+        <label class="drill"><input type="checkbox" id="d-offline"> Network off: the model cannot be reached</label>
+        <label class="drill"><input type="checkbox" id="d-drop"> Next answer: connection drops part-way</label>
+        <label class="drill"><input type="checkbox" id="d-repeat"> The model asks for every action twice</label>
+      </details>
+      <details>
+        <summary>What the model sees <span id="tokens" class="muted"></span></summary>
+        <div id="summary" class="summary" hidden></div>
+        <ol id="context" class="context"></ol>
+      </details>
+      <details>
+        <summary>Session</summary>
+        <p class="muted">id <code id="sid"></code></p>
+        <button id="newsession" type="button">New conversation</button>
+      </details>
+    </aside>
+  </main>
+  <script src="/static/app.js?v=6"></script>
+</body>
+</html>

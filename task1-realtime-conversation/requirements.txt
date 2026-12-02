@@ -1,0 +1,7 @@
+fastapi==0.115.14
+uvicorn[standard]==0.32.1
+google-genai==2.25.0
+python-dotenv==1.0.1
+# tests
+websockets==13.1
+pytest==8.4.2
