@@ -54,25 +54,49 @@ flowchart LR
 | 4 | 26/26 routed correctly; **65%** of turns on-device at 0.28 s median; 0 wrong local actions; 0 private leaks ([trade-offs](task4-hybrid-routing/docs/TRADEOFFS.md)) |
 | 5 | **66/66** scenario runs, **147/147** checks, across all six required situations |
 
-## Run
-
-Each folder has its own README with exact steps. In short:
-
-```
-cd task4-hybrid-routing                 # or any task folder
-python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env                  # add your Google API key(s)
-python -m app                           # http://127.0.0.1:8000
-python -m pytest tests                  # tests (they call the real APIs)
-```
-
-Task 4 also needs a local model server (llama.cpp or Ollama); see its README. Without one, every turn goes to the
-cloud.
-
 ## Documents
 
-- Design and decisions: each folder's `README.md`
-- Concurrency: [task2-action-management/docs/CONCURRENCY.md](task2-action-management/docs/CONCURRENCY.md)
-- Local vs cloud trade-offs: [task4-hybrid-routing/docs/TRADEOFFS.md](task4-hybrid-routing/docs/TRADEOFFS.md)
-- Testing report: [task5-reliability/docs/TESTING_REPORT.md](task5-reliability/docs/TESTING_REPORT.md)
+- **[ARCHITECTURE.md](ARCHITECTURE.md)**: the architecture and the reasons behind each choice, in plain terms
+- Each task folder's `README.md`: what it does, its design decisions, what was found while testing
+- [Concurrency](task2-action-management/docs/CONCURRENCY.md) ·
+  [Local vs cloud trade-offs](task4-hybrid-routing/docs/TRADEOFFS.md) ·
+  [Testing report](task5-reliability/docs/TESTING_REPORT.md)
+
+## How to reproduce it on your machine
+
+You need **Python 3.11** and a free **Google AI Studio API key** (https://aistudio.google.com/apikey).
+
+1. Download the code:
+   ```
+   git clone https://github.com/tannnmayy/MYYONO-TA.git
+   cd MYYONO-TA/task3-memory
+   ```
+   (Any task folder works the same way. `task3-memory` has Tasks 1-3 together; `task4-hybrid-routing` adds the
+   local model.)
+2. Install:
+   ```
+   python -m venv .venv
+   .venv\Scriptsctivate            (Mac/Linux: source .venv/bin/activate)
+   pip install -r requirements.txt
+   ```
+3. Add your key: copy `.env.example` to `.env` and put your key after `GOOGLE_API_KEYS=`.
+4. Start it:
+   ```
+   python -m app
+   ```
+   Open **http://127.0.0.1:8000** in Chrome. Type, or click the microphone (use headphones).
+5. Check it:
+   ```
+   python -m pytest tests
+   ```
+   (The tests talk to the real model, so they need the key and an internet connection.)
+
+**For Task 4's local model (optional):** install [Ollama](https://ollama.com), run `ollama pull qwen3:4b`, and add
+these lines to `.env`:
+```
+LOCAL_BASE_URL=http://127.0.0.1:11434/v1
+LOCAL_MODEL=qwen3:4b
+```
+Without a local model, Task 4 still works and sends every turn to the cloud.
+
+**For Task 5's scenario report:** in `task5-reliability`, run `python -m eval.run_scenarios --runs 3`.
